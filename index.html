@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ALNIME Neural Demo (educacional)</title>
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --card:#ffffff;
+      --accent:#6b46ff;
+      --muted:#97a0b4;
+      --user:#dff7e6;
+      --ai:#eef6ff;
+      --radius:12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,var(--bg),#ffffff 60%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      box-sizing:border-box;
+    }
+
+    .container{
+      width:100%;
+      max-width:980px;
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:0 8px 30px rgba(22,32,64,0.08);
+      overflow:hidden;
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      min-height:540px;
+    }
+
+    /* Left panel (info / threads) */
+    .sidebar{
+      background:#f3f6fb;
+      padding:18px;
+      border-right:1px solid rgba(15,23,42,0.04);
+    }
+    .title{
+      font-size:14px;
+      font-weight:700;
+      color: #0f172a;
+      margin-bottom:12px;
+    }
+    .short{
+      font-size:13px;
+      color:var(--muted);
+      margin-bottom:16px;
+    }
+    .demo-card{
+      background:linear-gradient(180deg,#fff,#fbfbff);
+      border-radius:10px;
+      padding:12px;
+      font-size:13px;
+      color:#0f172a;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+    .controls{margin-top:12px; display:flex; gap:8px; flex-wrap:wrap}
+    .btn{
+      appearance:none;
+      border:0;
+      padding:8px 12px;
+      border-radius:8px;
+      font-weight:600;
+      cursor:pointer;
+    }
+    .btn.primary{background:var(--accent); color:white}
+    .btn.ghost{background:transparent; color:var(--accent); border:1px solid rgba(107,70,255,0.12)}
+
+    /* Main area */
+    .main{
+      display:flex;
+      flex-direction:column;
+      height:100%;
+    }
+    .header{
+      padding:18px 22px;
+      border-bottom:1px solid rgba(15,23,42,0.04);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .header h1{margin:0; font-size:16px}
+    .chat{
+      padding:18px;
+      overflow:auto;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(107,70,255,0.03), transparent 10%),
+        transparent;
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    .msg{
+      max-width:72%;
+      padding:10px 14px;
+      border-radius:12px;
+      font-size:14px;
+      line-height:1.4;
+      box-shadow:0 2px 6px rgba(16,24,40,0.03);
+      word-break:break-word;
+    }
+    .msg.user{
+      align-self:flex-end;
+      background:var(--user);
+      border-bottom-right-radius:6px;
+    }
+    .msg.ai{
+      align-self:flex-start;
+      background:var(--ai);
+      border-bottom-left-radius:6px;
+    }
+    .meta{font-size:12px; color:var(--muted); margin-top:4px}
+    .input-area{
+      padding:16px;
+      border-top:1px solid rgba(15,23,42,0.04);
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .input-area textarea{
+      resize:none;
+      flex:1;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(15,23,42,0.06);
+      min-height:48px;
+      font-size:14px;
+      font-family:inherit;
+    }
+    .small{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .footer-note{
+      font-size:12px;
+      color:var(--muted);
+      padding:10px 18px;
+      border-top:1px dashed rgba(15,23,42,0.03);
+      background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,0.6));
+    }
+
+    .spinner{
+      width:18px;height:18px;border-radius:50%;
+      border:3px solid rgba(0,0,0,0.08);
+      border-top-color:var(--accent);
+      animation:spin 1s linear infinite;
+      display:inline-block;
+      vertical-align:middle;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* Responsive */
+    @media (max-width:880px){
+      .container{grid-template-columns: 1fr; max-width:720px}
+      .sidebar{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="application" aria-label="Demo IA chat">
+    <aside class="sidebar">
+      <div class="title">ALNIME Neural Demo (educacional)</div>
+      <div class="short">Interfaz de chat para probar la integración con la API de IA. Reemplaza el endpoint y la key en el script.</div>
+
+      <div class="demo-card">
+        <div><strong>Estado:</strong> <span id="statusText">Modo local (sin API)</span></div>
+        <div style="height:8px"></div>
+        <div class="small">Consejos:</div>
+        <ul style="padding-left:18px; margin:6px 0 0 0; color:var(--muted); font-size:13px">
+          <li>No subas API keys en repositorios públicos.</li>
+          <li>Usa un proxy / servidor para ocultar la key.</li>
+          <li>Puedes probar sin API (respuesta simulada).</li>
+        </ul>
+        <div class="controls">
+          <button class="btn primary" id="toggleApiBtn">Probar con API</button>
+          <button class="btn ghost" id="clearBtn">Limpiar</button>
+        </div>
+      </div>
+      <div style="height:12px"></div>
+      <div class="small">Licencia: agrega tu archivo <code>LICENSE</code> en el repo cuando subas.</div>
+    </aside>
+
+    <main class="main">
+      <div class="header">
+        <h1>Chat IA — Demo</h1>
+        <div class="small">Interacción simple — educacional</div>
+      </div>
+
+      <div class="chat" id="chat" aria-live="polite" aria-atomic="false">
+        <!-- mensajes -->
+      </div>
+
+      <div class="input-area">
+        <textarea id="input" placeholder="Escribe un mensaje..."></textarea>
+        <button class="btn primary" id="sendBtn">Enviar</button>
+      </div>
+      <div class="footer-note">Tip: para producción, haz requests al servidor (no desde el navegador) y guarda la API KEY en secretos.</div>
+    </main>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * CONFIGURACIÓN
+     *
+     * 1) Si tienes un endpoint de backend que maneje la API key, ponlo aquí:
+     *    const API_ENDPOINT = 'https://tu-backend.example.com/ai';
+     *
+     * 2) Si no tienes backend aún, deja API_ENDPOINT en null para usar el
+     *    modo de simulación local (útil para pruebas UI).
+     *
+     * SEGURIDAD: NUNCA pongas una API_KEY directamente en este archivo si el
+     * repositorio es público. Usa un servidor (proxy) que guarde la key.
+     *************************************************************************/
+    const API_ENDPOINT = null; // <<< reemplaza con URL de tu servidor si existe
+    // Ejemplo: const API_ENDPOINT = 'https://mi-proxy.example.com/ai';
+
+    // Si tienes un endpoint pero quieres probar igualmente sin exponer la key,
+    // asegúrate de que ese endpoint reciba el texto y devuelva { reply: "texto" }.
+
+    // Estado
+    let useApi = Boolean(API_ENDPOINT);
+    const chatEl = document.getElementById('chat');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    const statusText = document.getElementById('statusText');
+    const toggleApiBtn = document.getElementById('toggleApiBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    function setStatus(){
+      statusText.textContent = useApi ? "Modo: usando API (asegura la key en servidor)" : "Modo local (sin API)";
+      toggleApiBtn.textContent = useApi ? "Usar modo local" : "Probar con API";
+    }
+    setStatus();
+
+    // Crear elemento de mensaje
+    function addMessage(text, who='ai', meta=''){
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + (who==='user' ? 'user' : 'ai');
+      wrap.innerHTML = `<div>${escapeHtml(text)}</div>${meta ? `<div class="meta">${escapeHtml(meta)}</div>` : ''}`;
+      chatEl.appendChild(wrap);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    // Simple escape para evitar inyección
+    function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    // Simulación local (respuesta "inteligente" simple)
+    function localRespond(prompt){
+      // heurística muy simple: si pregunta por error, responde debug tip; si saluda, saluda
+      const p = prompt.toLowerCase();
+      if(p.includes('hola') || p.includes('hi')) return '¡Hola! ¿En qué puedo ayudarte con tu demo?';
+      if(p.includes('error') || p.includes('fail') || p.includes('ocurrió')) return 'Parece un error de conexión al servidor. Revisa la consola, y si usas API key, verifica tu proxy.';
+      if(p.includes('how') || p.includes('cómo')) return 'Puedes describir qué quieres que haga exactamente la IA: clasificación, chat o demo visual.';
+      // si no, retorna algo que simula "inferencia"
+      return `Respuesta simulada a: "${prompt.slice(0,80)}" — (modo local).`;
+    }
+
+    // Lógica de envío (usa API si está configurada)
+    async function sendPrompt(prompt){
+      // Añadir mensaje del usuario
+      addMessage(prompt, 'user', new Date().toLocaleTimeString());
+
+      // Indicar "pensando"
+      const thinking = document.createElement('div');
+      thinking.className = 'msg ai';
+      thinking.innerHTML = `<span class="spinner"></span>  Procesando...`;
+      chatEl.appendChild(thinking);
+      chatEl.scrollTop = chatEl.scrollHeight;
+
+      try{
+        let reply;
+        if(useApi && API_ENDPOINT){
+          // En producción: envía al backend. El backend debe incluir la API key
+          // y comunicarse con el proveedor de IA (p. ej. OpenAI) directamente.
+          const resp = await fetch(API_ENDPOINT, {
+            method:'POST',
+            headers:{ 'Content-Type':'application/json' },
+            body: JSON.stringify({ prompt })
+          });
+          if(!resp.ok){
+            const text = await resp.text();
+            throw new Error('API error: ' + resp.status + ' — ' + text);
+          }
+          const data = await resp.json();
+          // Esperamos que el backend devuelva { reply: "..." }
+          reply = data.reply || '(respuesta vacía)';
+        } else {
+          // Modo local: simulación para pruebas offline
+          await new Promise(r => setTimeout(r, 600)); // pequeña pausa
+          reply = localRespond(prompt);
+        }
+
+        // Remueve thinking y añade reply
+        chatEl.removeChild(thinking);
+        addMessage(reply, 'ai', 'ALNIME · ' + new Date().toLocaleTimeString());
+      } catch(err){
+        chatEl.removeChild(thinking);
+        const msg = 'Ocurrió un error al contactar al servidor: ' + (err.message || err);
+        addMessage(msg, 'ai', 'ALNIME · ' + new Date().toLocaleTimeString());
+        console.error(err);
+      }
+    }
+
+    sendBtn.addEventListener('click', ()=>{
+      const txt = inputEl.value.trim();
+      if(!txt) return;
+      inputEl.value = '';
+      sendPrompt(txt);
+    });
+
+    inputEl.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' && !e.shiftKey){
+        e.preventDefault();
+        sendBtn.click();
+      }
+    });
+
+    toggleApiBtn.addEventListener('click', ()=>{
+      // Nota: si no pusiste API_ENDPOINT y activas API mode aquí, al enviar dará error.
+      useApi = !useApi;
+      setStatus();
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      chatEl.innerHTML = '';
+      // mensaje inicial
+      addMessage('Demo inicializado. Escribe algo para empezar.', 'ai', 'ALNIME · ' + new Date().toLocaleTimeString());
+    });
+
+    // Mensaje inicial
+    addMessage('Demo inicializado. Escribe algo para empezar.', 'ai', 'ALNIME · ' + new Date().toLocaleTimeString());
+
+    // CONSEJO RÁPIDO (no en el DOM): cómo montar un proxy simple
+    // ---------------------------------------------------------
+    // Backend mínimo (ejemplo en Node/Express):
+    //
+    // const express = require('express');
+    // const fetch = require('node-fetch');
+    // const app = express(); app.use(express.json());
+    // app.post('/ai', async (req, res) => {
+    //   const prompt = req.body.prompt;
+    //   // usa tu API_KEY aquí (NO en el frontend)
+    //   const response = await fetch('https://api-proveedor-ia.com/generate', {
+    //     method:'POST', headers:{ 'Authorization': `Bearer ${process.env.API_KEY}`, 'Content-Type':'application/json' },
+    //     body: JSON.stringify({ prompt })
+    //   });
+    //   const data = await response.json();
+    //   res.json({ reply: data.text });
+    // });
+    // app.listen(3000);
+    //
+    // Luego poner API_ENDPOINT = 'https://tu-dominio.com/ai' en este archivo.
+  </script>
+</body>
+</html>
